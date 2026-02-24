@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nomadly - Premium Travel Planner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fafafa;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+
+        .blob {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(100px);
+            z-index: -1;
+            opacity: 0.6;
+            animation: pulse 8s infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.4; }
+            100% { transform: scale(1.2); opacity: 0.6; }
+        }
+
+        .animate-spin-slow {
+            animation: spin 12s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .itinerary-dot::before {
+            content: '';
+            position: absolute;
+            left: -27px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            transition: all 0.3s;
+        }
+
+        .group:hover .itinerary-dot::before {
+            background: #f97316;
+            transform: translateY(-50%) scale(1.5);
+        }
+
+        [v-cloak] { display: none; }
+    </style>
+</head>
+<body class="selection:bg-orange-200">
+    <!-- Background Blobs -->
+    <div class="blob bg-orange-100 w-[500px] h-[500px] top-[-10%] left-[-10%]"></div>
+    <div class="blob bg-blue-100 w-[400px] h-[400px] bottom-[-10%] right-[-10%]" style="animation-delay: 2s;"></div>
+
+    <!-- Navigation -->
+    <nav class="sticky top-0 z-50 px-6 py-4">
+        <div class="max-w-6xl mx-auto flex justify-between items-center glass rounded-3xl p-3 shadow-sm">
+            <div class="flex items-center gap-3 pl-4">
+                <div class="w-10 h-10 bg-gradient-to-tr from-orange-500 to-amber-400 rounded-xl flex items-center justify-center text-white shadow-lg shadow-orange-200">
+                    <i class="fas fa-compass text-xl animate-spin-slow"></i>
+                </div>
+                <span class="font-black text-xl tracking-tight text-slate-900">Nomadly</span>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="switchView('planning')" id="nav-planner" class="px-6 py-2.5 rounded-2xl text-sm font-bold transition-all bg-slate-900 text-white shadow-xl">Planner</button>
+                <button onclick="switchView('share')" id="nav-share" class="px-6 py-2.5 rounded-2xl text-sm font-bold transition-all text-slate-600 hover:bg-white hidden">My Plan</button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-6xl mx-auto px-6 pt-4 pb-24">
+        
+        <!-- PLANNING VIEW -->
+        <div id="view-planning" class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Sidebar -->
+            <div class="lg:col-span-4 space-y-6">
+                <div class="glass rounded-[2.5rem] p-8 shadow-sm">
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="p-2 bg-orange-100 rounded-xl text-orange-600">
+                            <i class="fas fa-sparkles"></i>
+                        </div>
+                        <h2 class="text-xl font-bold text-slate-800">Start Your Journey</h2>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div class="space-y-2">
+                            <label class="text-xs font-bold text-slate-400 uppercase tracking-widest ml-1">Destination</label>
+                            <div class="relative">
+                                <i class="fas fa-map-marker-alt absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                                <input type="text" id="destination-input" placeholder="Where are you going?" 
+                                    class="w-full pl-11 pr-4 py-4 rounded-2xl bg-white border border-slate-100 focus:ring-4 focus:ring-orange-100 focus:border-orange-400 outline-none transition-all font-medium">
+                            </div>
+                        </div>
+
+                        <!-- Calendar -->
+                        <div class="space-y-2 pt-4">
+                            <label class="text-xs font-bold text-slate-400 uppercase tracking-widest ml-1">Select Dates</label>
+                            <div class="bg-slate-50/50 rounded-3xl p-4 border border-slate-100">
+                                <div class="flex justify-between items-center mb-4 px-2">
+                                    <span id="calendar-month-year" class="font-bold text-slate-700">Month Year</span>
+                                    <div class="flex gap-1">
+                                        <button onclick="changeMonth(-1)" class="p-1.5 hover:bg-white rounded-lg"><i class="fas fa-chevron-left text-xs"></i></button>
+                                        <button onclick="changeMonth(1)" class="p-1.5 hover:bg-white rounded-lg"><i class="fas fa-chevron-right text-xs"></i></button>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-7 gap-1 text-center mb-2" id="calendar-weekdays"></div>
+                                <div class="grid grid-cols-7 gap-1" id="calendar-days"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-br from-indigo-600 to-blue-500 rounded-[2.5rem] p-8 text-white shadow-xl relative overflow-hidden group">
+                    <i class="fas fa-plane absolute right-[-20px] top-[-20px] text-8xl opacity-10 -rotate-12"></i>
+                    <h3 class="text-xl font-bold mb-2">Travel Tip</h3>
+                    <p class="text-blue-100 text-sm leading-relaxed opacity-90">
+                        Check local visa requirements and weather forecasts before finalizing your booking!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Content -->
+            <div class="lg:col-span-8" id="itinerary-container">
+                <div class="h-[600px] flex flex-col items-center justify-center bg-white/50 backdrop-blur-sm rounded-[3rem] border-2 border-dashed border-slate-200 p-12 text-center">
+                    <div class="w-24 h-24 bg-white rounded-[2.5rem] shadow-xl flex items-center justify-center text-orange-200 mb-8 rotate-3">
+                        <i class="fas fa-calendar-alt text-5xl"></i>
+                    </div>
+                    <h3 class="text-3xl font-black text-slate-800 mb-3">Your Map is Empty</h3>
+                    <p class="text-slate-500 max-w-sm text-lg font-medium">Select a destination and dates to begin painting your travel masterpiece.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SHARE VIEW -->
+        <div id="view-share" class="hidden max-w-4xl mx-auto space-y-12">
+            <!-- Rendered via JS -->
+        </div>
+
+    </main>
+
+    <script>
+        // --- State Management ---
+        let view = 'planning';
+        let currentDate = new Date();
+        let selectedStart = null;
+        let selectedEnd = null;
+        let destination = '';
+        let itinerary = [];
+
+        const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        const DAYS_SHORT = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+
+        // --- Core Functions ---
+        function init() {
+            renderCalendar();
+            document.getElementById('destination-input').addEventListener('input', (e) => {
+                destination = e.target.value;
+            });
+        }
+
+        function switchView(v) {
+            view = v;
+            document.getElementById('view-planning').classList.toggle('hidden', v !== 'planning');
+            document.getElementById('view-share').classList.toggle('hidden', v !== 'share');
+            
+            // Toggle nav buttons
+            const plannerBtn = document.getElementById('nav-planner');
+            const shareBtn = document.getElementById('nav-share');
+            
+            if (v === 'planning') {
+                plannerBtn.className = 'px-6 py-2.5 rounded-2xl text-sm font-bold bg-slate-900 text-white shadow-xl';
+                shareBtn.className = 'px-6 py-2.5 rounded-2xl text-sm font-bold text-slate-600 hover:bg-white';
+            } else {
+                plannerBtn.className = 'px-6 py-2.5 rounded-2xl text-sm font-bold text-slate-600 hover:bg-white';
+                shareBtn.className = 'px-6 py-2.5 rounded-2xl text-sm font-bold bg-slate-900 text-white shadow-xl';
+                renderShareView();
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // --- Calendar Logic ---
+        function renderCalendar() {
+            const container = document.getElementById('calendar-days');
+            const monthYear = document.getElementById('calendar-month-year');
+            const weekDays = document.getElementById('calendar-weekdays');
+            
+            container.innerHTML = '';
+            weekDays.innerHTML = DAYS_SHORT.map(d => `<div class="text-[10px] font-black text-slate-300 uppercase">${d}</div>`).join('');
+            
+            monthYear.innerText = `${MONTHS[currentDate.getMonth()]} ${currentDate.getFullYear()}`;
+            
+            const firstDay = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1).getDay();
+            const daysInMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0).getDate();
+
+            for (let i = 0; i < firstDay; i++) {
+                container.innerHTML += '<div></div>';
+            }
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const date = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
+                const isSelected = isDateActive(date);
+                const btnClass = isSelected === 'active' 
+                    ? 'bg-orange-500 text-white rounded-xl shadow-lg' 
+                    : isSelected === 'range' 
+                    ? 'bg-orange-100 text-orange-700 rounded-lg' 
+                    : 'text-slate-600 hover:bg-slate-100 rounded-lg';
+
+                container.innerHTML += `
+                    <button onclick="handleDateClick(${day})" class="aspect-square flex items-center justify-center text-sm font-bold transition-all ${btnClass}">
+                        ${day}
+                    </button>
+                `;
+            }
+        }
+
+        function isDateActive(date) {
+            const time = date.getTime();
+            if (selectedStart && time === selectedStart.getTime()) return 'active';
+            if (selectedEnd && time === selectedEnd.getTime()) return 'active';
+            if (selectedStart && selectedEnd && time > selectedStart.getTime() && time < selectedEnd.getTime()) return 'range';
+            return null;
+        }
+
+        function changeMonth(offset) {
+            currentDate.setMonth(currentDate.getMonth() + offset);
+            renderCalendar();
+        }
+
+        function handleDateClick(day) {
+            const clicked = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);
+            
+            if (!selectedStart || (selectedStart && selectedEnd)) {
+                selectedStart = clicked;
+                selectedEnd = null;
+                itinerary = [];
+            } else if (clicked < selectedStart) {
+                selectedStart = clicked;
+                selectedEnd = null;
+            } else {
+                selectedEnd = clicked;
+                generateItinerary();
+            }
+            renderCalendar();
+            renderItinerary();
+        }
+
+        // --- Itinerary Logic ---
+        function generateItinerary() {
+            itinerary = [];
+            let current = new Date(selectedStart);
+            while (current <= selectedEnd) {
+                itinerary.push({
+                    id: Math.random().toString(36).substr(2, 9),
+                    date: new Date(current),
+                    activities: [{ id: Date.now(), time: '09:00', desc: 'Explore the city' }],
+                    hotel: null
+                });
+                current.setDate(current.getDate() + 1);
+            }
+        }
+
+        function addActivity(idx) {
+            itinerary[idx].activities.push({ id: Date.now(), time: '14:00', desc: 'New activity' });
+            renderItinerary();
+        }
+
+        function updateActivity(dayIdx, actId, field, value) {
+            const act = itinerary[dayIdx].activities.find(a => a.id === actId);
+            if (act) act[field] = value;
+        }
+
+        function renderItinerary() {
+            const container = document.getElementById('itinerary-container');
+            if (itinerary.length === 0) return;
+
+            let html = `
+                <div class="space-y-6 animate-in slide-in-from-right-8 duration-500">
+                    <div class="flex items-end justify-between px-4">
+                        <div>
+                            <h2 class="text-3xl font-black text-slate-900 tracking-tight">Your Roadmap</h2>
+                            <p class="text-slate-500 font-medium">Customize your adventure</p>
+                        </div>
+                        <span class="inline-block px-4 py-2 bg-white rounded-2xl shadow-sm border border-slate-100 text-orange-600 font-bold text-sm">
+                            ${itinerary.length} Day Trip
+                        </span>
+                    </div>
+                    <div class="space-y-6">
+            `;
+
+            itinerary.forEach((day, idx) => {
+                html += `
+                    <div class="group bg-white rounded-[2.5rem] border border-slate-100 shadow-sm p-8 transition-all hover:shadow-xl">
+                        <div class="flex items-center gap-4 mb-8">
+                            <div class="w-14 h-14 bg-slate-50 rounded-2xl flex flex-col items-center justify-center border border-slate-100">
+                                <span class="text-[10px] font-black text-slate-400 uppercase">Day</span>
+                                <span class="text-xl font-black text-slate-700">${idx + 1}</span>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-lg text-slate-800">${day.date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}</h3>
+                                <p class="text-sm text-slate-400 font-medium">${day.date.toLocaleDateString('en-US', { weekday: 'long' })}</p>
+                            </div>
+                        </div>
+                        <div class="space-y-4 pl-6 relative before:absolute before:left-0 before:top-2 before:bottom-0 before:w-[2px] before:bg-slate-50 before:rounded-full">
+                            ${day.activities.map(act => `
+                                <div class="flex gap-4 items-center group">
+                                    <div class="relative itinerary-dot">
+                                        <input type="time" value="${act.time}" onchange="updateActivity(${idx}, ${act.id}, 'time', this.value)" class="w-24 text-sm font-bold bg-slate-50 py-2.5 px-3 rounded-xl border-none outline-none">
+                                    </div>
+                                    <input type="text" value="${act.desc}" onchange="updateActivity(${idx}, ${act.id}, 'desc', this.value)" class="flex-1 text-sm font-medium bg-slate-50 py-2.5 px-4 rounded-xl border-none outline-none">
+                                </div>
+                            `).join('')}
+                            <button onclick="addActivity(${idx})" class="text-xs font-bold text-slate-400 hover:text-orange-500 px-4 py-3 rounded-xl border border-dashed border-slate-200 w-fit mt-2">
+                                <i class="fas fa-plus mr-1"></i> Add Activity
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `
+                    </div>
+                    <button onclick="switchView('share')" class="w-full h-20 bg-slate-900 rounded-[2.5rem] text-white font-black text-xl shadow-2xl transition-all hover:scale-[1.01]">
+                        Finalize & Share Journey <i class="fas fa-chevron-right ml-2"></i>
+                    </button>
+                </div>
+            `;
+            container.innerHTML = html;
+            document.getElementById('nav-share').classList.remove('hidden');
+        }
+
+        // --- Share View Rendering ---
+        function renderShareView() {
+            const container = document.getElementById('view-share');
+            container.innerHTML = `
+                <div class="relative h-[500px] rounded-[3.5rem] overflow-hidden shadow-2xl group">
+                    <img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?q=80&w=1974&auto=format&fit=crop" class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent"></div>
+                    <div class="absolute bottom-12 left-12">
+                        <div class="inline-flex items-center gap-2 px-4 py-2 bg-orange-500 rounded-full text-white text-[10px] font-black uppercase tracking-tighter mb-4 shadow-lg shadow-orange-500/40">
+                            <i class="fas fa-sparkles"></i> Personalized Itinerary
+                        </div>
+                        <h1 class="text-6xl font-black text-white mb-4 tracking-tighter">${destination || 'My Adventure'}</h1>
+                        <div class="flex gap-6 text-white font-bold opacity-80">
+                            <span><i class="fas fa-calendar-alt mr-2 text-orange-400"></i> ${itinerary.length} Days</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-12">
+                    <div class="lg:col-span-8 space-y-16 pb-20">
+                        ${itinerary.map((day, idx) => `
+                            <div class="relative">
+                                <span class="text-6xl font-black text-slate-100 absolute left-[-40px] top-[-10px]">0${idx+1}</span>
+                                <div class="relative z-10 mb-8">
+                                    <h3 class="text-2xl font-black text-slate-800">${day.date.toLocaleDateString('en-US', { weekday: 'long' })}</h3>
+                                    <p class="text-orange-500 font-bold text-sm uppercase">${day.date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}</p>
+                                </div>
+                                <div class="space-y-8 pl-4 border-l-2 border-slate-50">
+                                    ${day.activities.map(act => `
+                                        <div class="flex gap-6">
+                                            <div class="shrink-0 w-16 text-xs font-black text-slate-400 pt-1">${act.time}</div>
+                                            <div>
+                                                <h4 class="font-bold text-slate-700 text-lg mb-1">${act.desc}</h4>
+                                                <p class="text-sm text-slate-400 font-medium">Enjoy the destination vibe and take photos.</p>
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="lg:col-span-4">
+                        <div class="bg-white rounded-[2.5rem] p-8 border border-slate-100 shadow-sm sticky top-32">
+                            <h3 class="text-lg font-black text-slate-800 mb-6"><i class="fas fa-map mr-2 text-orange-500"></i> Trip Overview</h3>
+                            <div class="space-y-4">
+                                <button onclick="switchView('planning')" class="w-full py-4 rounded-2xl bg-slate-50 text-slate-600 font-bold text-sm">Edit Itinerary</button>
+                                <button onclick="alert('Link Copied!')" class="w-full py-4 rounded-2xl bg-orange-500 text-white font-black text-sm shadow-xl shadow-orange-100">Copy Share Link</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
